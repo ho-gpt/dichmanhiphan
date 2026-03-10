@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Binary Code Translator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+    }
+  </script>
+  <style>
+    body { transition: background-color 0.3s, color 0.3s; }
+    .output-box { word-break: break-all; min-height: 60px; display: none; }
+    
+    .toggle-btn { cursor: pointer; padding: 8px 16px; transition: all 0.2s; border-radius: 8px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+    .toggle-btn.active { background-color: #3b82f6; color: white; }
+    
+    /* Responsive button adjustments */
+    @media (max-width: 640px) {
+      .btn-group { flex-direction: column; }
+      button { width: 100%; }
+    }
+  </style>
+</head>
+<body class="p-4 sm:p-8 max-w-3xl mx-auto bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 min-h-screen">
+
+  <!-- Header: Controls -->
+  <div class="flex justify-between items-center mb-10">
+    <!-- Bên trái: Chế độ sáng/tối -->
+    <div class="flex bg-gray-100 dark:bg-gray-800 p-1 rounded-xl shadow-sm">
+      <button onclick="setTheme('light')" class="toggle-btn theme-btn" id="theme-light" title="Light Mode">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 9h-1m15.364-6.364l-.707.707M6.343 17.657l-.707.707M16.95 16.95l.707.707M7.05 7.05l.707.707M12 8a4 4 0 100 8 4 4 0 000-8z" />
+        </svg>
+      </button>
+      <button onclick="setTheme('dark')" class="toggle-btn theme-btn" id="theme-dark" title="Dark Mode">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Bên phải: Ngôn ngữ -->
+    <div class="flex bg-gray-100 dark:bg-gray-800 p-1 rounded-xl shadow-sm text-sm">
+      <button onclick="changeLang(this, 'en')" class="toggle-btn lang-btn active">EN</button>
+      <button onclick="changeLang(this, 'vi')" class="toggle-btn lang-btn">VI</button>
+    </div>
+  </div>
+
+  <div class="text-center sm:text-left">
+    <h1 class="text-3xl sm:text-4xl font-extrabold mb-3 tracking-tight" data-en="Binary Code Translator" data-vi="Trình dịch Mã Nhị Phân">Binary Code Translator</h1> 
+    <p class="mb-8 opacity-70" data-en="Convert text to Binary Code effortlessly." data-vi="Chuyển đổi văn bản sang Mã Nhị Phân một cách dễ dàng.">Convert text to Binary Code effortlessly.</p>
+  </div>
+  
+  <div class="space-y-5">
+    <textarea class="w-full h-56 p-4 text-lg border border-gray-200 dark:border-gray-700 rounded-2xl bg-gray-50 dark:bg-gray-800 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all placeholder-gray-400 dark:placeholder-gray-500" 
+              placeholder="Type here..." 
+              data-en-ph="Type here..." 
+              data-vi-ph="Nhập nội dung tại đây..."></textarea>
+    
+    <div class="flex flex-col sm:flex-row gap-4 btn-group">
+      <button class="bg-blue-600 hover:bg-blue-700 text-white px-10 py-4 rounded-2xl font-bold shadow-lg shadow-blue-500/30 transition-all active:scale-95" 
+              onclick="handleAction('encode')"
+              data-en="Encode to Binary" 
+              data-vi="Mã hóa sang Nhị phân">Encode to Binary</button>
+      <button class="bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-100 px-10 py-4 rounded-2xl font-bold transition-all active:scale-95" 
+              onclick="handleAction('decode')"
+              data-en="Decode to Text" 
+              data-vi="Giải mã sang Văn bản">Decode to Text</button>
+    </div>
+  </div>
+
+  <div class="output-box bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800/50 p-6 my-8 rounded-3xl shadow-inner">
+    <div class="flex justify-between items-center mb-3">
+        <strong class="text-blue-600 dark:text-blue-400 uppercase text-xs tracking-widest font-bold" data-en="Result" data-vi="Kết quả">Result</strong>
+        <button onclick="copyResult()" class="text-blue-500 hover:text-blue-700 text-xs font-semibold" data-en="Copy" data-vi="Sao chép">Copy</button>
+    </div>
+    <div class="result-content font-mono break-words leading-relaxed text-blue-900 dark:text-blue-100"></div>
+  </div>
+
+  <footer class="mt-16 pt-8 border-t border-gray-100 dark:border-gray-800">
+    <p class="text-sm opacity-60 font-medium text-center sm:text-left">&copy; 2026 Hoàng Anh</p>
+  </footer>
+
+  <script>
+    let currentLanguage = 'en';
+
+    // Theme Management
+    function setTheme(mode) {
+      if (mode === 'dark') {
+        document.documentElement.classList.add('dark');
+        document.getElementById('theme-dark').classList.add('active');
+        document.getElementById('theme-light').classList.remove('active');
+        localStorage.setItem('theme', 'dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.getElementById('theme-light').classList.add('active');
+        document.getElementById('theme-dark').classList.remove('active');
+        localStorage.setItem('theme', 'light');
+      }
+    }
+
+    // Initialize Theme
+    const savedTheme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    setTheme(savedTheme);
+
+    // Language Management
+    function changeLang(btn, lang) {
+      currentLanguage = lang;
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      document.querySelectorAll('[data-en]').forEach(el => {
+        el.innerHTML = el.getAttribute('data-' + lang);
+      });
+
+      document.querySelectorAll('[data-en-ph]').forEach(el => {
+        el.setAttribute('placeholder', el.getAttribute('data-' + lang + '-ph'));
+      });
+    }
+
+    // Binary Logic
+    function handleAction(type) {
+      const textarea = document.querySelector('textarea');
+      const input = textarea.value.trim();
+      const outputDiv = document.querySelector('.output-box');
+      const resultContainer = document.querySelector('.result-content');
+      
+      if (!input) {
+        outputDiv.style.display = 'none';
+        return;
+      }
+
+      if (type === 'encode') {
+        const encoded = Array.from(input).map(char => 
+          char.charCodeAt(0).toString(2).padStart(8, '0')
+        ).join(' ');
+        resultContainer.textContent = encoded;
+      } else {
+        try {
+          const decoded = input.split(/\s+/).map(bin => {
+            if (!/^[01]+$/.test(bin)) throw new Error();
+            return String.fromCharCode(parseInt(bin, 2));
+          }).join('');
+          resultContainer.textContent = decoded;
+        } catch (e) {
+          resultContainer.textContent = currentLanguage === 'en' ? "Error: Invalid binary format" : "Lỗi: Định dạng nhị phân không hợp lệ";
+        }
+      }
+      outputDiv.style.display = 'block';
+      outputDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function copyResult() {
+        const text = document.querySelector('.result-content').textContent;
+        const dummy = document.createElement("textarea");
+        document.body.appendChild(dummy);
+        dummy.value = text;
+        dummy.select();
+        document.execCommand("copy");
+        document.body.removeChild(dummy);
+    }
+  </script>
+</body>
+</html>
+
